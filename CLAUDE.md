@@ -16,6 +16,8 @@ Stream Deck + plugins for Windows (Stream Deck app) and Linux (OpenDeck), one pn
 ## Conventions
 
 - Load `typescript-conventions` before touching TypeScript, and `commit` to commit.
+- Finished work reaches `main` by rebase and fast-forward, without a pull request.
+- `backup/windows` is a kept snapshot (the former Windows `main`, release 1.2.0), not a work branch: leave it as is.
 - Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` in the same commit: release-it fails on an empty section.
 - Keys share one look: background `#121212`, one accent per domain (amber `#FFB020` audio, green `#1DB954` Spotify, sky blue `#4FC3F7` displays, mint `#5EEAD4` climate, white for neutral folders, grey for navigation), and a label the plugin draws in SVG in the icon color, because a plugin cannot change the color of the native title.
 
