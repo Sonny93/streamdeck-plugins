@@ -20,6 +20,7 @@ type FakePlayerState = Readonly<{
 	positionAsOfTimestamp?: number;
 	timestamp?: number;
 	speed?: number;
+	signals?: readonly string[] | null;
 }>;
 
 type FakeConnectState = Readonly<{
@@ -157,7 +158,8 @@ function payloadOf(
 	trackUri: string | null,
 	track: Record<string, unknown> | null = trackOf(),
 	activeDeviceId: string | null = null,
-	appVolume: number | null = null
+	appVolume: number | null = null,
+	playingMedia: 'audio' | 'video' | null = null
 ): string {
 	return JSON.stringify({
 		isPaused,
@@ -165,6 +167,7 @@ function payloadOf(
 		track,
 		activeDeviceId,
 		appVolume,
+		playingMedia,
 	});
 }
 
@@ -413,5 +416,42 @@ describe('buildPlayerWatchBody', () => {
 
 		expect(playback.addListener).toHaveBeenCalledTimes(2);
 		expect(playback.removeListener).toHaveBeenCalledTimes(1);
+	});
+
+	it('should report the audio when the track can switch to its video', async () => {
+		const page = buildFakePage({ ...PLAYING, signals: ['switch-to-video'] });
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ playingMedia: 'audio' });
+	});
+
+	it('should report the video when the track can switch back to its audio', async () => {
+		const page = buildFakePage({
+			...PLAYING,
+			signals: ['switch-to-video', 'switch-to-audio'],
+		});
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ playingMedia: 'video' });
+	});
+
+	it('should report no media when the player has no signals', async () => {
+		const page = buildFakePage({ ...PLAYING, signals: null });
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ playingMedia: null });
+	});
+
+	it('should report again when the signals change', async () => {
+		const page = buildFakePage({ ...PLAYING, signals: ['switch-to-video'] });
+		await page.runScript();
+
+		await page.changeState({ ...PLAYING, signals: ['switch-to-audio'] });
+
+		expect(page.reportedPayloads).toHaveLength(2);
+		expect(lastReport(page)).toMatchObject({ playingMedia: 'video' });
 	});
 });

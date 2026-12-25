@@ -66,6 +66,19 @@
 			]
 		},
 		{
+			"Name": "Toggle video",
+			"UUID": "com.sonny93.spotify.toggle-video",
+			"Icon": "imgs/actions/toggle-video/icon",
+			"Tooltip": "Switch the current track between audio and its music video.",
+			"Controllers": ["Keypad"],
+			"DisableAutomaticStates": true,
+			"States": [
+				{ "Image": "imgs/actions/toggle-video/key-off" },
+				{ "Image": "imgs/actions/toggle-video/key" },
+				{ "Image": "imgs/actions/toggle-video/key-unavailable" }
+			]
+		},
+		{
 			"Name": "Play / Pause",
 			"UUID": "com.sonny93.spotify.play-pause",
 			"Icon": "imgs/actions/play-pause/icon",

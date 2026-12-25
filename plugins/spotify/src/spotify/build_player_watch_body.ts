@@ -1,4 +1,6 @@
+import { SpotifyMediaSignals } from './spotify_media_signals';
 import { SpotifyPlayerBinding } from './spotify_player_binding';
+import { SpotifyPlayingMedia } from './spotify_playing_media';
 import { SpotifyServices } from './spotify_services';
 
 const PREFERRED_IMAGE_LABELS = ['small', 'standard'];
@@ -10,6 +12,7 @@ const PREFERRED_IMAGE_LABELS = ['small', 'standard'];
  * plus the Spotify Connect device playing it, re-read on every Connect `update` event too (left out when Spotify has no Connect service).
  * It also carries the level of Spotify's own volume slider, re-read on every `volume` event, and left `null` while it is unknown:
  * no playback service, a level of -1, or a slider that belongs to another Spotify Connect device.
+ * Last, it says whether the audio or the video of the track plays, read from the player signals, and `null` when it cannot be switched.
  * Injecting it again replaces the previous listener, even one left by an older version of the script, and re-sends the current state.
  */
 export function buildPlayerWatchBody(): string {
@@ -56,6 +59,12 @@ export function buildPlayerWatchBody(): string {
 				playbackSpeed: playerState.speed ?? 1,
 			};
 		};
+		const describePlayingMedia = (playerState) => {
+			const signals = playerState.signals ?? [];
+			if (signals.includes(${JSON.stringify(SpotifyMediaSignals.switchToAudio)})) { return ${JSON.stringify(SpotifyPlayingMedia.video)}; }
+			if (signals.includes(${JSON.stringify(SpotifyMediaSignals.switchToVideo)})) { return ${JSON.stringify(SpotifyPlayingMedia.audio)}; }
+			return null;
+		};
 		const report = async (force) => {
 			const playerState = await player.getState();
 			const payload = JSON.stringify({
@@ -64,6 +73,7 @@ export function buildPlayerWatchBody(): string {
 				track: describeTrack(playerState),
 				activeDeviceId: connect?.getState()?.activeDevice?.id ?? null,
 				appVolume: readAppVolume(),
+				playingMedia: describePlayingMedia(playerState),
 			});
 			const binding = window[bindingName];
 			if (typeof binding !== 'function') { return; }

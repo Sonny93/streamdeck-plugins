@@ -6,6 +6,7 @@ All notable changes to streamdeck-plugins are written here for the people who us
 
 ### Added
 
+- Spotify Deck: a Toggle video key switches the current track between audio and its music video, and is greyed when the track has none.
 - Spotify Deck, Audio Deck and Display Deck run on Linux under [OpenDeck](https://github.com/nekename/OpenDeck), with the same keys and dials as on Windows, except where noted below. See [Install on Linux](docs/install.md#install-on-linux).
 - Linux: audio devices, default device, mute and volume go through `pactl` (PipeWire or PulseAudio), and the keys follow changes made outside the plugin. The Volt 1 buttons go through `/dev/hidraw` and need a udev rule.
 - Linux: brightness and HDR go through `kscreen-doctor` (KDE Plasma 6), and monitor standby through `ddcutil`. On monitors whose brightness KDE already drives over DDC/CI, the plugin goes through KDE instead of talking to the monitor itself.

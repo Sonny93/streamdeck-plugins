@@ -13,6 +13,7 @@ Install and develop it as described in the [root README](../../README.md).
 - **Volume** (dial): controls the volume of Spotify, of the app in the foreground, or of an app you pick.
 - **Toggle lyrics**: shows or hides the lyrics view.
 - **Toggle full screen**: enters or exits the Spotify full screen mode.
+- **Toggle video**: switches the current track between audio and its music video; greyed when the track has none.
 - **Open search**: brings Spotify to the front with the search field focused.
 - **Show Spotify**: brings the Spotify window to the foreground.
 

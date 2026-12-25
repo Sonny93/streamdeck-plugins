@@ -29,6 +29,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: null,
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))).toEqual({
@@ -37,6 +38,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: undefined,
 			activeDeviceId: undefined,
 			appVolume: undefined,
+			playingMedia: undefined,
 		});
 	});
 
@@ -47,6 +49,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: TRACK_PAYLOAD,
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))?.track).toEqual(
@@ -65,6 +68,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: { ...TRACK_PAYLOAD, imageUrl: 'file:///cover.jpg' },
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(
@@ -79,6 +83,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: { ...TRACK_PAYLOAD, imageUrl: null },
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(
@@ -93,6 +98,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: null,
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))).toEqual({
@@ -101,6 +107,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: undefined,
 			activeDeviceId: undefined,
 			appVolume: undefined,
+			playingMedia: undefined,
 		});
 	});
 
@@ -111,6 +118,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: null,
 			activeDeviceId: 'local_device',
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(
@@ -125,11 +133,42 @@ describe('parsePlayerBindingPayload', () => {
 			track: null,
 			activeDeviceId: null,
 			appVolume: 0.4,
+			playingMedia: null,
 		});
 
 		expect(
 			parsePlayerBindingPayload(buildBindingCall(payload))?.appVolume
 		).toBe(0.4);
+	});
+
+	it('should return what plays when the track can be switched', () => {
+		const payload = JSON.stringify({
+			isPaused: false,
+			trackUri: null,
+			track: null,
+			activeDeviceId: null,
+			appVolume: null,
+			playingMedia: 'video',
+		});
+
+		expect(
+			parsePlayerBindingPayload(buildBindingCall(payload))?.playingMedia
+		).toBe('video');
+	});
+
+	it('should throw an invalid response error when the playing media is unknown', () => {
+		const payload = JSON.stringify({
+			isPaused: false,
+			trackUri: null,
+			track: null,
+			activeDeviceId: null,
+			appVolume: null,
+			playingMedia: 'podcast',
+		});
+
+		expect(() => parsePlayerBindingPayload(buildBindingCall(payload))).toThrow(
+			SpotifyInvalidResponseError
+		);
 	});
 
 	it('should return undefined when the call belongs to another binding', () => {
@@ -151,6 +190,7 @@ describe('parsePlayerBindingPayload', () => {
 			track: null,
 			activeDeviceId: null,
 			appVolume: null,
+			playingMedia: null,
 		});
 
 		expect(() => parsePlayerBindingPayload(buildBindingCall(payload))).toThrow(

@@ -16,6 +16,7 @@ const PLAYING: SpotifyPlayerState = {
 	track: undefined,
 	activeDeviceId: undefined,
 	appVolume: undefined,
+	playingMedia: undefined,
 };
 
 function mockWatcher() {
@@ -150,5 +151,21 @@ describe('PlayerStateHub', () => {
 
 		expect(listener).not.toHaveBeenCalled();
 		expect(hub.current?.appVolume).toBe(0.4);
+	});
+
+	it('should notify subscribers when only the playing media changes', () => {
+		const watcher = mockWatcher();
+		const hub = new PlayerStateHub();
+		const listener = vi.fn();
+		hub.subscribe(listener);
+		watcher.emit(PLAYING);
+		listener.mockClear();
+
+		watcher.emit({ ...PLAYING, playingMedia: 'video' });
+
+		expect(listener).toHaveBeenCalledWith({
+			...PLAYING,
+			playingMedia: 'video',
+		});
 	});
 });

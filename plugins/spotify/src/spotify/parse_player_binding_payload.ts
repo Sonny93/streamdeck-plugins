@@ -4,6 +4,7 @@ import { resolveSpotifyImageUrl } from './resolve_spotify_image_url';
 import { SpotifyInvalidResponseError } from './spotify_invalid_response_error';
 import { SpotifyPlayerBinding } from './spotify_player_binding';
 import type { SpotifyPlayerState } from './spotify_player_state';
+import { SpotifyPlayingMedia } from './spotify_playing_media';
 import type { SpotifyPlayingTrack } from './spotify_playing_track';
 
 const bindingCalledSchema = z.object({
@@ -27,6 +28,7 @@ const playerPayloadSchema = z.object({
 	track: trackPayloadSchema.nullable(),
 	activeDeviceId: z.string().nullable(),
 	appVolume: z.number().min(0).max(1).nullable(),
+	playingMedia: z.enum(SpotifyPlayingMedia).nullable(),
 });
 
 function decodeJson(payload: string): unknown {
@@ -86,5 +88,6 @@ export function parsePlayerBindingPayload(
 		track: toPlayingTrack(payload.data.track),
 		activeDeviceId: payload.data.activeDeviceId ?? undefined,
 		appVolume: payload.data.appVolume ?? undefined,
+		playingMedia: payload.data.playingMedia ?? undefined,
 	};
 }

@@ -18,6 +18,7 @@ import { PreviousTrackAction } from './actions/previous_track_action';
 import { ShowSpotifyAction } from './actions/show_spotify_action';
 import { ToggleFullscreenAction } from './actions/toggle_fullscreen_action';
 import { ToggleLyricsAction } from './actions/toggle_lyrics_action';
+import { ToggleVideoAction } from './actions/toggle_video_action';
 import { UiStateHub } from './actions/ui_state_hub';
 import { VolumeDialAction } from './actions/volume_dial_action';
 import { CurrentSpotifyHost } from './platform/current_spotify_host';
@@ -69,6 +70,7 @@ streamDeck.actions.registerAction(
 streamDeck.actions.registerAction(
 	new ToggleFullscreenAction(uiStateHub, languageStore)
 );
+streamDeck.actions.registerAction(new ToggleVideoAction(playerStateHub));
 streamDeck.actions.registerAction(new PlayPauseAction(playerStateHub));
 streamDeck.actions.registerAction(
 	new PlayOnDeviceAction(playerStateHub, languageStore)

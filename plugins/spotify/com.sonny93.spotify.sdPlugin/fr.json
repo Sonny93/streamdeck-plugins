@@ -17,6 +17,10 @@
 		"Name": "Basculer en plein écran",
 		"Tooltip": "Active ou quitte le mode plein écran de Spotify."
 	},
+	"com.sonny93.spotify.toggle-video": {
+		"Name": "Basculer audio / vidéo",
+		"Tooltip": "Bascule le titre en cours entre l’audio et son clip vidéo."
+	},
 	"com.sonny93.spotify.play-pause": {
 		"Name": "Lecture / Pause",
 		"Tooltip": "Lance ou met en pause le titre en cours."
