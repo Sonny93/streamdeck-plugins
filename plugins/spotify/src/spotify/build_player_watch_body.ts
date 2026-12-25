@@ -8,6 +8,8 @@ const PREFERRED_IMAGE_LABELS = ['small', 'standard'];
  * It reports the current state immediately, then re-reads it on every player `update` event and reports only changes.
  * The state carries the loaded track's title, artists, cover reference (label small, then standard, then the first image) and playback position,
  * plus the Spotify Connect device playing it, re-read on every Connect `update` event too (left out when Spotify has no Connect service).
+ * It also carries the level of Spotify's own volume slider, re-read on every `volume` event, and left `null` while it is unknown:
+ * no playback service, a level of -1, or a slider that belongs to another Spotify Connect device.
  * Injecting it again replaces the previous listener, even one left by an older version of the script, and re-sends the current state.
  */
 export function buildPlayerWatchBody(): string {
@@ -19,7 +21,23 @@ export function buildPlayerWatchBody(): string {
 		const connect = (() => {
 			try { return resolve(${JSON.stringify(SpotifyServices.connect)}); } catch { return undefined; }
 		})();
-		const state = window[watcherProperty] ?? (window[watcherProperty] = { lastPayload: undefined, unsubscribe: undefined, unsubscribeConnect: undefined });
+		const playback = (() => {
+			try {
+				const service = resolve(${JSON.stringify(SpotifyServices.playback)});
+				return typeof service?.getVolume === 'function' && typeof service.getEvents === 'function' ? service : undefined;
+			} catch { return undefined; }
+		})();
+		const state = window[watcherProperty] ?? (window[watcherProperty] = { lastPayload: undefined, unsubscribe: undefined, unsubscribeConnect: undefined, unsubscribeVolume: undefined });
+		let volumeLevel;
+		let isVolumeLocal;
+		const readAppVolume = () => {
+			const isRemote = isVolumeLocal === false || connect?.getState()?.activeDevice?.isLocal === false;
+			const isKnown = typeof volumeLevel === 'number' && volumeLevel >= 0 && volumeLevel <= 1;
+			return isKnown && !isRemote ? volumeLevel : null;
+		};
+		const fetchVolume = async () => {
+			try { return await playback?.getVolume(); } catch { return undefined; }
+		};
 		const pickImageUrl = (item) => {
 			const images = item.images ?? item.album?.images ?? [];
 			const image = preferredImageLabels.map((label) => images.find((candidate) => candidate.label === label)).find((candidate) => candidate !== undefined) ?? images[0];
@@ -45,6 +63,7 @@ export function buildPlayerWatchBody(): string {
 				trackUri: playerState.item?.uri ?? null,
 				track: describeTrack(playerState),
 				activeDeviceId: connect?.getState()?.activeDevice?.id ?? null,
+				appVolume: readAppVolume(),
 			});
 			const binding = window[bindingName];
 			if (typeof binding !== 'function') { return; }
@@ -56,6 +75,14 @@ export function buildPlayerWatchBody(): string {
 		state.unsubscribe = player.getEvents().addListener('update', () => { void report(false); });
 		if (typeof state.unsubscribeConnect === 'function') { state.unsubscribeConnect(); }
 		state.unsubscribeConnect = connect?.getEvents().addListener('update', () => { void report(false); });
+		if (typeof state.unsubscribeVolume === 'function') { state.unsubscribeVolume(); }
+		state.unsubscribeVolume = playback?.getEvents().addListener('volume', ({ data }) => {
+			volumeLevel = data.volume;
+			isVolumeLocal = data.isLocal;
+			void report(false);
+		});
+		const initialVolume = await fetchVolume();
+		volumeLevel ??= initialVolume;
 		await report(true);
 	`;
 }

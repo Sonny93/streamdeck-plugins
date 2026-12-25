@@ -23,6 +23,7 @@ const PLAYING: SpotifyPlayerState = {
 		playbackSpeed: 1,
 	},
 	activeDeviceId: undefined,
+	appVolume: undefined,
 };
 const PAUSED: SpotifyPlayerState = { ...PLAYING, isPaused: true };
 const NOTHING_LOADED: SpotifyPlayerState = {
@@ -30,6 +31,7 @@ const NOTHING_LOADED: SpotifyPlayerState = {
 	trackUri: undefined,
 	track: undefined,
 	activeDeviceId: undefined,
+	appVolume: undefined,
 };
 
 type FeedbackMock = ReturnType<

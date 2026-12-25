@@ -16,6 +16,7 @@ const PLAYING: SpotifyPlayerState = {
 		playbackSpeed: 1,
 	},
 	activeDeviceId: undefined,
+	appVolume: undefined,
 };
 
 function buildCallbacks() {

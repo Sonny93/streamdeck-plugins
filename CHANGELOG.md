@@ -46,6 +46,7 @@ All notable changes to streamdeck-plugins are written here for the people who us
 - Linux: Spotify Deck runs at most four `fc-match` lookups at a time when a title holds many unusual characters.
 - The status of the Climate Deck address field is cleared when the language changes, and the language options of the property inspectors are marked with their language for screen readers.
 - Spotify Deck: Play on device moves playback back to this computer again with Spotify 1.3.12 and later.
+- Spotify Deck, Linux: the volume dial now moves Spotify's own volume slider, for music videos too, so a track that follows a video no longer plays much louder than expected.
 
 ## [1.2.0] - 2026-11-08
 

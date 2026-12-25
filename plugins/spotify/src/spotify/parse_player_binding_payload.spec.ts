@@ -28,6 +28,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: 'spotify:track:abc',
 			track: null,
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))).toEqual({
@@ -35,6 +36,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: 'spotify:track:abc',
 			track: undefined,
 			activeDeviceId: undefined,
+			appVolume: undefined,
 		});
 	});
 
@@ -44,6 +46,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: 'spotify:track:abc',
 			track: TRACK_PAYLOAD,
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))?.track).toEqual(
@@ -61,6 +64,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: 'spotify:track:abc',
 			track: { ...TRACK_PAYLOAD, imageUrl: 'file:///cover.jpg' },
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(
@@ -74,6 +78,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: 'spotify:track:abc',
 			track: { ...TRACK_PAYLOAD, imageUrl: null },
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(
@@ -87,6 +92,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: null,
 			track: null,
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(parsePlayerBindingPayload(buildBindingCall(payload))).toEqual({
@@ -94,6 +100,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: undefined,
 			track: undefined,
 			activeDeviceId: undefined,
+			appVolume: undefined,
 		});
 	});
 
@@ -103,11 +110,26 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: null,
 			track: null,
 			activeDeviceId: 'local_device',
+			appVolume: null,
 		});
 
 		expect(
 			parsePlayerBindingPayload(buildBindingCall(payload))?.activeDeviceId
 		).toBe('local_device');
+	});
+
+	it('should return the level of the volume slider', () => {
+		const payload = JSON.stringify({
+			isPaused: false,
+			trackUri: null,
+			track: null,
+			activeDeviceId: null,
+			appVolume: 0.4,
+		});
+
+		expect(
+			parsePlayerBindingPayload(buildBindingCall(payload))?.appVolume
+		).toBe(0.4);
 	});
 
 	it('should return undefined when the call belongs to another binding', () => {
@@ -128,6 +150,7 @@ describe('parsePlayerBindingPayload', () => {
 			trackUri: null,
 			track: null,
 			activeDeviceId: null,
+			appVolume: null,
 		});
 
 		expect(() => parsePlayerBindingPayload(buildBindingCall(payload))).toThrow(

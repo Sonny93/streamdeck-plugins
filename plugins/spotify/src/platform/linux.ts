@@ -7,6 +7,7 @@ import { createKdotoolMissingReporter } from '../linux/create_kdotool_missing_re
 import { createPactlAudioMixer } from '../linux/create_pactl_audio_mixer';
 import { createPngRenderer } from '../linux/create_png_renderer';
 import { createRenderErrorReporter } from '../linux/create_render_error_reporter';
+import { createSpotifyVolumeMixer } from '../linux/create_spotify_volume_mixer';
 import { isSpotifyPageFocused } from '../linux/is_spotify_page_focused';
 import { isSpotifyRunning } from '../linux/is_spotify_running';
 import { killSpotify } from '../linux/kill_spotify';
@@ -27,6 +28,12 @@ const reportMissingKdotool = createKdotoolMissingReporter((message) =>
 	streamDeck.logger.warn(message)
 );
 
+const pactlAudioMixer = createPactlAudioMixer({
+	readForegroundApp: createForegroundAppReader({
+		onMissingKdotool: reportMissingKdotool,
+	}),
+});
+
 /** The Linux host: Spotify from the PATH, driven through /proc, kdotool (KDE Wayland) and pactl.
  * Frames reach OpenDeck as PNG, since its renderer drops the pictures embedded in an SVG. */
 export const linuxSpotifyHost: SpotifyHost = {
@@ -44,11 +51,12 @@ export const linuxSpotifyHost: SpotifyHost = {
 		}
 	},
 	stopWindowFlashing: () => Promise.resolve(),
-	audioMixer: createPactlAudioMixer({
-		readForegroundApp: createForegroundAppReader({
-			onMissingKdotool: reportMissingKdotool,
+	createAudioMixer: (spotifyAppVolume) =>
+		createSpotifyVolumeMixer({
+			mixer: pactlAudioMixer,
+			spotifyImageName: SPOTIFY_IMAGE_NAME,
+			appVolume: spotifyAppVolume,
 		}),
-	}),
 	encodeFrame: async (svg) => {
 		try {
 			return toPngDataUrl(await renderPng(scaleBackdropFast(svg)));

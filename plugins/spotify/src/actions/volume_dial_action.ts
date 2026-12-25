@@ -15,6 +15,7 @@ import type { LanguageStore } from 'deck-kit/i18n/language_store';
 import { resolveStripColumn } from 'deck-kit/strip/resolve_strip_column';
 
 import type { AudioMixer } from '../audio/audio_mixer';
+import type { SpotifyAppVolume } from '../audio/spotify_app_volume';
 import type { FrameEncoder } from '../platform/frame_encoder';
 import type { SpotifyHost } from '../platform/spotify_host';
 import { AudioAppsDataSource } from './audio_apps_data_source';
@@ -67,17 +68,15 @@ export class VolumeDialAction extends SingletonAction<VolumeDialSettings> {
 
 	constructor(
 		host: SpotifyHost,
+		spotifyAppVolume: SpotifyAppVolume,
 		private readonly nowPlaying: NowPlayingScreen,
 		private readonly languageStore: LanguageStore
 	) {
 		super();
 		this.inspector = new LanguageInspectorChannel(languageStore);
-		this.mixer = host.audioMixer;
+		this.mixer = host.createAudioMixer(spotifyAppVolume);
 		this.encodeFrame = host.encodeFrame;
-		this.controller = new VolumeController(
-			host.audioMixer,
-			host.spotifyImageName
-		);
+		this.controller = new VolumeController(this.mixer, host.spotifyImageName);
 		this.ticker = new ProgressTicker({
 			schedule: scheduleTimeout,
 			intervalMilliseconds: VolumeControl.refreshIntervalMilliseconds,

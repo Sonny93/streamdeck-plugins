@@ -1,4 +1,5 @@
 import type { AudioMixer } from '../audio/audio_mixer';
+import type { SpotifyAppVolume } from '../audio/spotify_app_volume';
 import type { FrameEncoder } from './frame_encoder';
 import type { SpotifyWindowTarget } from './spotify_window_target';
 
@@ -11,7 +12,7 @@ export type SpotifyHost = Readonly<{
 	isWindowInForeground: (target: SpotifyWindowTarget) => Promise<boolean>;
 	activateWindow: (processId: number) => Promise<void>;
 	stopWindowFlashing: (processId: number) => Promise<void>;
-	audioMixer: AudioMixer;
+	createAudioMixer: (spotifyAppVolume: SpotifyAppVolume) => AudioMixer;
 	encodeFrame: FrameEncoder;
 	prepareCover: (coverDataUrl: string) => Promise<string>;
 }>;

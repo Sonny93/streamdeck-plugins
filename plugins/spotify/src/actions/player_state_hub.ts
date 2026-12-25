@@ -6,10 +6,21 @@ import { watchPlayerState } from '../spotify/watch_player_state';
 
 type PlayerStateListener = (state: SpotifyPlayerState | undefined) => void;
 
+function isSamePlayback(
+	first: SpotifyPlayerState | undefined,
+	second: SpotifyPlayerState | undefined
+): boolean {
+	const toPlayback = (state: SpotifyPlayerState | undefined) =>
+		JSON.stringify(state && { ...state, appVolume: undefined });
+	return toPlayback(first) === toPlayback(second);
+}
+
 /**
  * Shares one Spotify player state watch between every action that needs it.
  * The watch starts with the first subscriber and stops with the last one.
  * A state of `undefined` means Spotify is unreachable.
+ * Listeners are told of playback changes only: a change of the volume slider alone is read from `current`,
+ * so that it redraws nothing and reloads neither cover nor lyrics.
  */
 export class PlayerStateHub {
 	private readonly listeners = new Set<PlayerStateListener>();
@@ -42,7 +53,12 @@ export class PlayerStateHub {
 	private startWatcher(): PlayerStateWatcher {
 		return watchPlayerState({
 			onChange: (state) => {
+				const isVolumeChangeOnly =
+					state !== undefined && isSamePlayback(this.state, state);
 				this.state = state;
+				if (isVolumeChangeOnly) {
+					return;
+				}
 				for (const listener of this.listeners) {
 					listener(state);
 				}

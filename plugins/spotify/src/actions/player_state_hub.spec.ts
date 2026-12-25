@@ -15,6 +15,7 @@ const PLAYING: SpotifyPlayerState = {
 	trackUri: 'spotify:track:a',
 	track: undefined,
 	activeDeviceId: undefined,
+	appVolume: undefined,
 };
 
 function mockWatcher() {
@@ -135,5 +136,19 @@ describe('PlayerStateHub', () => {
 		unsubscribe();
 
 		expect(hub.current).toBeUndefined();
+	});
+
+	it('should not notify subscribers when only the volume slider moved', () => {
+		const watcher = mockWatcher();
+		const hub = new PlayerStateHub();
+		const listener = vi.fn();
+		hub.subscribe(listener);
+		watcher.emit(PLAYING);
+		listener.mockClear();
+
+		watcher.emit({ ...PLAYING, appVolume: 0.4 });
+
+		expect(listener).not.toHaveBeenCalled();
+		expect(hub.current?.appVolume).toBe(0.4);
 	});
 });

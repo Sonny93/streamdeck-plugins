@@ -28,6 +28,7 @@ type PlayerState = {
 	trackUri: string | undefined;
 	track: undefined;
 	activeDeviceId: undefined;
+	appVolume: undefined;
 };
 
 function buildPresence(isInTarget: (trackUri: string) => boolean) {
@@ -37,6 +38,7 @@ function buildPresence(isInTarget: (trackUri: string) => boolean) {
 			trackUri: TRACK_A,
 			track: undefined,
 			activeDeviceId: undefined,
+			appVolume: undefined,
 		},
 	};
 	const onChange = vi.fn();
@@ -87,6 +89,7 @@ describe('DialPresence', () => {
 			trackUri: undefined,
 			track: undefined,
 			activeDeviceId: undefined,
+			appVolume: undefined,
 		};
 
 		await presence.refresh('dial', PLAYLIST_A);
@@ -105,6 +108,7 @@ describe('DialPresence', () => {
 			trackUri: TRACK_B,
 			track: undefined,
 			activeDeviceId: undefined,
+			appVolume: undefined,
 		};
 
 		await presence.refreshAll();

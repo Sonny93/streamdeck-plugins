@@ -14,11 +14,11 @@ export function buildFakeSpotifyHost(
 		isWindowInForeground: vi.fn(() => Promise.resolve(false)),
 		activateWindow: vi.fn(() => Promise.resolve()),
 		stopWindowFlashing: vi.fn(() => Promise.resolve()),
-		audioMixer: {
+		createAudioMixer: vi.fn(() => ({
 			listApps: vi.fn(() => Promise.resolve([])),
 			updateApp: vi.fn(() => Promise.resolve(true)),
 			readForegroundApp: vi.fn(() => Promise.resolve(undefined)),
-		},
+		})),
 		encodeFrame: vi.fn((svg: string) => Promise.resolve(svg)),
 		prepareCover: vi.fn((coverDataUrl: string) =>
 			Promise.resolve(coverDataUrl)

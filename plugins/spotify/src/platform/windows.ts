@@ -20,7 +20,7 @@ export const windowsSpotifyHost: SpotifyHost = {
 	isWindowInForeground: (target) => isProcessInForeground(target.processId),
 	activateWindow: activateProcessWindow,
 	stopWindowFlashing,
-	audioMixer: windowsAudioMixer,
+	createAudioMixer: () => windowsAudioMixer,
 	encodeFrame: (svg) => Promise.resolve(toSvgDataUrl(svg)),
 	prepareCover: (coverDataUrl) => Promise.resolve(coverDataUrl),
 };

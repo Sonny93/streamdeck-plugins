@@ -25,6 +25,7 @@ import { loadSpotifyHost } from './platform/load_spotify_host';
 import { streamDeckGlobalSettings } from './settings/stream_deck_global_settings';
 import { fetchCoverDataUrl } from './spotify/fetch_cover_data_url';
 import { fetchTrackLyrics } from './spotify/fetch_track_lyrics';
+import { setRunningSpotifyVolume } from './spotify/set_running_spotify_volume';
 import { prepareSpotifyOnStartup } from './startup/prepare_spotify_on_startup';
 
 const spotifyHost = await loadSpotifyHost();
@@ -84,7 +85,15 @@ streamDeck.actions.registerAction(
 	)
 );
 streamDeck.actions.registerAction(
-	new VolumeDialAction(spotifyHost, nowPlaying, languageStore)
+	new VolumeDialAction(
+		spotifyHost,
+		{
+			read: () => playerStateHub.current?.appVolume,
+			set: setRunningSpotifyVolume,
+		},
+		nowPlaying,
+		languageStore
+	)
 );
 streamDeck.actions.registerAction(
 	new LikeAction(playerStateHub, likeTargetStore, languageStore)

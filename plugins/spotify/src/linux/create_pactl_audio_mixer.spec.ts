@@ -136,4 +136,45 @@ describe('createPactlAudioMixer', () => {
 			imageName: 'firefox',
 		});
 	});
+
+	it('should raise to 100% only the quieter streams under another application name', async () => {
+		const { mixer, runCommand } = buildMixer(
+			[
+				['Spotify', 40],
+				['Chromium', 40],
+				['Chromium', 100],
+				['Chromium', 150],
+				[undefined, 40],
+			].map(([applicationName, percent], position) =>
+				buildRawSinkInput({
+					index: position + 1,
+					binary: 'spotify',
+					...(typeof applicationName === 'string' ? { applicationName } : {}),
+					volumePercents: [Number(percent), Number(percent)],
+				})
+			)
+		);
+
+		await mixer.setSecondaryStreamsToFullVolume('spotify', 'Spotify');
+
+		expect(changeCalls(runCommand)).toStrictEqual([
+			['set-sink-input-volume', '2', '100%'],
+			['set-sink-input-volume', '4', '100%'],
+		]);
+	});
+
+	it('should leave the streams of other programs alone when raising', async () => {
+		const { mixer, runCommand } = buildMixer([
+			buildRawSinkInput({
+				index: 3,
+				binary: 'chrome',
+				applicationName: 'Chromium',
+				volumePercents: [40, 40],
+			}),
+		]);
+
+		await mixer.setSecondaryStreamsToFullVolume('spotify', 'Spotify');
+
+		expect(changeCalls(runCommand)).toStrictEqual([]);
+	});
 });

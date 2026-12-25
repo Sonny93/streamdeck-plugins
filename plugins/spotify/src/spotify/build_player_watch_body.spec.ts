@@ -23,7 +23,7 @@ type FakePlayerState = Readonly<{
 }>;
 
 type FakeConnectState = Readonly<{
-	activeDevice: Readonly<{ id: string }> | null;
+	activeDevice: Readonly<{ id: string; isLocal?: boolean }> | null;
 }>;
 
 function buildFakeConnect(initialState: FakeConnectState) {
@@ -51,7 +51,8 @@ function buildFakeConnect(initialState: FakeConnectState) {
 
 function buildFakePage(
 	initialState: FakePlayerState,
-	connect?: Readonly<{ service: unknown }>
+	connect?: Readonly<{ service: unknown }>,
+	playback?: Readonly<{ service: unknown }>
 ) {
 	let playerState = initialState;
 	let listener: () => void = () => undefined;
@@ -67,6 +68,9 @@ function buildFakePage(
 	const registryMap = new Map<symbol, unknown>([[Symbol('PlayerAPI'), player]]);
 	if (connect !== undefined) {
 		registryMap.set(Symbol('ConnectAPI'), connect.service);
+	}
+	if (playback !== undefined) {
+		registryMap.set(Symbol('PlaybackAPI'), playback.service);
 	}
 	const registry = {
 		_map: registryMap,
@@ -95,6 +99,29 @@ function buildFakePage(
 		changeState: async (nextState: FakePlayerState): Promise<void> => {
 			playerState = nextState;
 			listener();
+			await Promise.resolve();
+		},
+	};
+}
+
+function buildFakePlayback(initialVolume: number) {
+	let listener: (event: unknown) => void = () => undefined;
+	const removeListener = vi.fn();
+	const addListener = vi.fn(
+		(_event: string, callback: (event: unknown) => void) => {
+			listener = callback;
+			return removeListener;
+		}
+	);
+	return {
+		service: {
+			getVolume: () => Promise.resolve(initialVolume),
+			getEvents: () => ({ addListener }),
+		},
+		addListener,
+		removeListener,
+		changeVolume: async (volume: number, isLocal = true): Promise<void> => {
+			listener({ data: { volume, isLocal } });
 			await Promise.resolve();
 		},
 	};
@@ -129,9 +156,16 @@ function payloadOf(
 	isPaused: boolean,
 	trackUri: string | null,
 	track: Record<string, unknown> | null = trackOf(),
-	activeDeviceId: string | null = null
+	activeDeviceId: string | null = null,
+	appVolume: number | null = null
 ): string {
-	return JSON.stringify({ isPaused, trackUri, track, activeDeviceId });
+	return JSON.stringify({
+		isPaused,
+		trackUri,
+		track,
+		activeDeviceId,
+		appVolume,
+	});
 }
 
 function lastReport(page: Readonly<{ reportedPayloads: unknown[] }>): unknown {
@@ -321,5 +355,63 @@ describe('buildPlayerWatchBody', () => {
 
 		expect(connect.addListener).toHaveBeenCalledTimes(2);
 		expect(connect.removeListener).toHaveBeenCalledTimes(1);
+	});
+
+	it('should report the level of the volume slider', async () => {
+		const page = buildFakePage(PLAYING, undefined, buildFakePlayback(0.4));
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ appVolume: 0.4 });
+	});
+
+	it('should report again when the volume slider moves', async () => {
+		const playback = buildFakePlayback(0.4);
+		const page = buildFakePage(PLAYING, undefined, playback);
+		await page.runScript();
+
+		await playback.changeVolume(0.6);
+
+		expect(lastReport(page)).toMatchObject({ appVolume: 0.6 });
+	});
+
+	it('should report no level when Spotify has no volume to give', async () => {
+		const page = buildFakePage(PLAYING, undefined, buildFakePlayback(-1));
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ appVolume: null });
+	});
+
+	it('should report no level when the slider belongs to a remote device', async () => {
+		const playback = buildFakePlayback(0.4);
+		const page = buildFakePage(PLAYING, undefined, playback);
+		await page.runScript();
+
+		await playback.changeVolume(0.6, false);
+
+		expect(lastReport(page)).toMatchObject({ appVolume: null });
+	});
+
+	it('should report no level when a remote device plays', async () => {
+		const connect = buildFakeConnect({
+			activeDevice: { id: 'phone', isLocal: false },
+		});
+		const page = buildFakePage(PLAYING, connect, buildFakePlayback(0.4));
+
+		await page.runScript();
+
+		expect(lastReport(page)).toMatchObject({ appVolume: null });
+	});
+
+	it('should replace its volume listener when injected twice', async () => {
+		const playback = buildFakePlayback(0.4);
+		const page = buildFakePage(PLAYING, undefined, playback);
+
+		await page.runScript();
+		await page.runScript();
+
+		expect(playback.addListener).toHaveBeenCalledTimes(2);
+		expect(playback.removeListener).toHaveBeenCalledTimes(1);
 	});
 });

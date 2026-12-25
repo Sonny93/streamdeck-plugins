@@ -17,6 +17,15 @@ import { summarizeSinkInputs } from './summarize_sink_inputs';
 
 const PERCENT = 100;
 
+/** The pactl mixer, which can also act on the streams of a program one by one. */
+export type PactlAudioMixer = AudioMixer &
+	Readonly<{
+		setSecondaryStreamsToFullVolume: (
+			imageName: string,
+			mainApplicationName: string
+		) => Promise<void>;
+	}>;
+
 type MixerOptions = Readonly<{
 	readForegroundApp: (
 		options?: ForegroundReadOptions
@@ -51,8 +60,10 @@ function buildChangeCommands(
 /**
  * The OS mixer of PipeWire and PulseAudio, through pactl.
  * A change applies to every stream of the program in the current listing: only listed stream indexes reach pactl, never a saved value.
+ * `setSecondaryStreamsToFullVolume` only touches the streams that carry another application name than the main one:
+ * a stream without any name is left alone, as it could be the main one.
  */
-export function createPactlAudioMixer(options: MixerOptions): AudioMixer {
+export function createPactlAudioMixer(options: MixerOptions): PactlAudioMixer {
 	const run = options.runCommand ?? runCommand;
 	const procFileSystem = options.procFileSystem ?? nodeProcFileSystem;
 	const listSinkInputs = async (): Promise<SinkInput[]> => {
@@ -70,21 +81,36 @@ export function createPactlAudioMixer(options: MixerOptions): AudioMixer {
 		);
 		return { ...app, processIds: [...new Set(ancestries.flat())] };
 	};
+	const listStreamsOf = async (imageName: string): Promise<SinkInput[]> =>
+		(await listSinkInputs()).filter((sinkInput) =>
+			isSameImageName(sinkInput.imageName, imageName)
+		);
 	return {
 		listApps: async () =>
 			Promise.all(
 				summarizeSinkInputs(await listSinkInputs()).map(addAncestors)
 			),
 		updateApp: async (imageName, change) => {
-			const matching = (await listSinkInputs()).filter((sinkInput) =>
-				isSameImageName(sinkInput.imageName, imageName)
-			);
+			const matching = await listStreamsOf(imageName);
 			await Promise.all(
 				matching
 					.flatMap((sinkInput) => buildChangeCommands(sinkInput, change))
 					.map((args) => run({ command: 'pactl', args }))
 			);
 			return matching.length > 0;
+		},
+		setSecondaryStreamsToFullVolume: async (imageName, mainApplicationName) => {
+			const quieter = (await listStreamsOf(imageName)).filter(
+				({ applicationName, isAtFullVolume }) =>
+					applicationName !== undefined &&
+					applicationName !== mainApplicationName &&
+					!isAtFullVolume
+			);
+			await Promise.all(
+				quieter
+					.flatMap((sinkInput) => buildChangeCommands(sinkInput, { volume: 1 }))
+					.map((args) => run({ command: 'pactl', args }))
+			);
 		},
 		readForegroundApp: options.readForegroundApp,
 	};

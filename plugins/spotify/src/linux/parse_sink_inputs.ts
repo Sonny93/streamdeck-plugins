@@ -65,13 +65,16 @@ function toSinkInput(
 	if (imageName === undefined || averaged === undefined) {
 		return undefined;
 	}
+	const applicationName = readProperty(properties, 'application.name');
 	return {
 		index,
 		imageName,
-		displayName:
-			readProperty(properties, 'application.name') ??
-			formatAppDisplayName(imageName),
+		displayName: applicationName ?? formatAppDisplayName(imageName),
+		applicationName,
 		volume: averaged,
+		isAtFullVolume: Object.values(volume).every(
+			(channel) => Number.parseInt(channel.value_percent, 10) === PERCENT
+		),
 		isMuted: mute,
 		processId: readProcessIdProperty(properties) ?? clientInfo?.processId,
 	};

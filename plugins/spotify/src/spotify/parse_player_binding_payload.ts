@@ -26,6 +26,7 @@ const playerPayloadSchema = z.object({
 	trackUri: z.string().nullable(),
 	track: trackPayloadSchema.nullable(),
 	activeDeviceId: z.string().nullable(),
+	appVolume: z.number().min(0).max(1).nullable(),
 });
 
 function decodeJson(payload: string): unknown {
@@ -84,5 +85,6 @@ export function parsePlayerBindingPayload(
 		trackUri: payload.data.trackUri ?? undefined,
 		track: toPlayingTrack(payload.data.track),
 		activeDeviceId: payload.data.activeDeviceId ?? undefined,
+		appVolume: payload.data.appVolume ?? undefined,
 	};
 }
