@@ -45,6 +45,7 @@ All notable changes to streamdeck-plugins are written here for the people who us
 - Display Deck reports an error in its log instead of an unhandled rejection when the display system cannot be read after a change.
 - Linux: Spotify Deck runs at most four `fc-match` lookups at a time when a title holds many unusual characters.
 - The status of the Climate Deck address field is cleared when the language changes, and the language options of the property inspectors are marked with their language for screen readers.
+- Spotify Deck: Play on device moves playback back to this computer again with Spotify 1.3.12 and later.
 
 ## [1.2.0] - 2026-11-08
 

@@ -5,20 +5,43 @@ import { SpotifyDeviceNotFoundError } from './spotify_device_not_found_error';
 import { transferSpotifyPlayback } from './transfer_spotify_playback';
 
 const PHONE_ID = 'phone';
+const LOCAL_ID = 'local_device';
 
 function buildSession(
-	options: Readonly<{ deviceIds: string[]; activeDeviceId: string | null }>
+	options: Readonly<{
+		deviceIds: string[];
+		activeDeviceId: string | null;
+		services?: Readonly<Record<string, unknown>>;
+	}>
 ) {
 	const connect = {
 		getState: () => ({
 			activeDevice:
 				options.activeDeviceId === null ? null : { id: options.activeDeviceId },
-			devices: options.deviceIds.map((id) => ({ id })),
+			devices: options.deviceIds.map((id) => ({
+				id,
+				isLocal: id === LOCAL_ID,
+			})),
 		}),
 		transferPlayback: vi.fn(() => Promise.resolve()),
 	};
-	const { session } = buildFakePlatformSession({ ConnectAPI: connect });
+	const { session } = buildFakePlatformSession({
+		ConnectAPI: connect,
+		...options.services,
+	});
 	return { session, connect };
+}
+
+function buildLocalSession() {
+	const connectTransfer = {
+		pullToLocalDevice: vi.fn(() => Promise.resolve()),
+	};
+	const built = buildSession({
+		deviceIds: [LOCAL_ID, PHONE_ID, 'speaker'],
+		activeDeviceId: 'speaker',
+		services: { ConnectTransferAPI: connectTransfer },
+	});
+	return { ...built, connectTransfer };
 }
 
 describe('transferSpotifyPlayback', () => {
@@ -67,5 +90,41 @@ describe('transferSpotifyPlayback', () => {
 			SpotifyDeviceNotFoundError
 		);
 		expect(connect.transferPlayback).not.toHaveBeenCalled();
+	});
+
+	it('should pull playback to this computer instead of transferring it', async () => {
+		const { session, connect, connectTransfer } = buildLocalSession();
+
+		await transferSpotifyPlayback(LOCAL_ID)(session);
+
+		expect(connectTransfer.pullToLocalDevice).toHaveBeenCalledWith(
+			{ interactionId: expect.any(String) },
+			'move-playback'
+		);
+		expect(connect.transferPlayback).not.toHaveBeenCalled();
+	});
+
+	it('should transfer playback to a remote device without pulling it', async () => {
+		const { session, connect, connectTransfer } = buildLocalSession();
+
+		await transferSpotifyPlayback(PHONE_ID)(session);
+
+		expect(connect.transferPlayback).toHaveBeenCalledWith(PHONE_ID, {
+			interactionId: expect.any(String),
+		});
+		expect(connectTransfer.pullToLocalDevice).not.toHaveBeenCalled();
+	});
+
+	it('should transfer playback to this computer when Spotify cannot pull it', async () => {
+		const { session, connect } = buildSession({
+			deviceIds: [LOCAL_ID, PHONE_ID],
+			activeDeviceId: PHONE_ID,
+		});
+
+		await transferSpotifyPlayback(LOCAL_ID)(session);
+
+		expect(connect.transferPlayback).toHaveBeenCalledWith(LOCAL_ID, {
+			interactionId: expect.any(String),
+		});
 	});
 });

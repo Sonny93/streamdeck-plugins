@@ -6,4 +6,5 @@ export const SpotifyServices = {
 	rootlist: 'RootlistAPI',
 	likedSongsUri: 'LibraryLikedSongsUri',
 	connect: 'ConnectAPI',
+	connectTransfer: 'ConnectTransferAPI',
 } as const;
